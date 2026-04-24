@@ -294,7 +294,7 @@ indicating container crashes that triggered Docker Swarm restarts.
 
 ```bash
 # Test Docker API access
-curl --unix-socket /var/run/docker.sock http://localhost/v1.41/services
+curl --unix-socket /var/run/docker.sock http://localhost/v1.44/services
 
 # Check Zabbix Agent logs
 sudo tail -f /var/log/zabbix/zabbix_agent2.log
