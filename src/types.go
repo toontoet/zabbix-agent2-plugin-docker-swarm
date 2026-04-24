@@ -8,9 +8,21 @@ type Service struct {
 
 // ServiceSpec represents the specification of a service.
 type ServiceSpec struct {
-	Name   string            `json:"Name"`
-	Mode   ServiceMode       `json:"Mode"`
-	Labels map[string]string `json:"Labels"`
+	Name         string            `json:"Name"`
+	Mode         ServiceMode       `json:"Mode"`
+	Labels       map[string]string `json:"Labels"`
+	TaskTemplate TaskTemplate      `json:"TaskTemplate"`
+}
+
+// TaskTemplate represents the task template of a service.
+type TaskTemplate struct {
+	Placement *Placement `json:"Placement"`
+}
+
+// Placement defines scheduling constraints for a service.
+type Placement struct {
+	Constraints []string `json:"Constraints"`
+	MaxReplicas uint64   `json:"MaxReplicas"`
 }
 
 // ServiceMode represents the mode of a service (replicated or global).
@@ -37,7 +49,40 @@ type Task struct {
 
 // Node represents a node running in the swarm cluster.
 type Node struct {
-	ID           string     `json:"ID"`
+	ID          string          `json:"ID"`
+	Spec        NodeSpec        `json:"Spec"`
+	Description NodeDescription `json:"Description"`
+	Status      NodeStatus      `json:"Status"`
+}
+
+// NodeSpec represents node scheduling configuration.
+type NodeSpec struct {
+	Role         string            `json:"Role"`
+	Availability string            `json:"Availability"`
+	Labels       map[string]string `json:"Labels"`
+}
+
+// NodeDescription represents static node characteristics.
+type NodeDescription struct {
+	Hostname string            `json:"Hostname"`
+	Platform NodePlatform      `json:"Platform"`
+	Engine   EngineDescription `json:"Engine"`
+}
+
+// NodePlatform represents node platform metadata.
+type NodePlatform struct {
+	OS           string `json:"OS"`
+	Architecture string `json:"Architecture"`
+}
+
+// EngineDescription represents node engine metadata.
+type EngineDescription struct {
+	Labels []string `json:"Labels"`
+}
+
+// NodeStatus represents runtime node status.
+type NodeStatus struct {
+	State string `json:"State"`
 }
 
 // TaskStatus represents the status of a task.

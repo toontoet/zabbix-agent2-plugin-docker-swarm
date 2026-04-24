@@ -126,7 +126,7 @@ For detailed examples and Zabbix template configuration, see [EXAMPLES.md](EXAMP
 | Key | Description | Returns |
 |-----|-------------|---------|
 | `swarm.services.discovery` | Service discovery for LLD | JSON array with `{#SERVICE.ID}`, `{#SERVICE.NAME}`, `{#STACK.NAME}`, and `{#SERVICE.KEY}` macros |
-| `swarm.service.replicas_desired[<service_identifier>]` | Configured replica count | Integer (desired replicas) |
+| `swarm.service.replicas_desired[<service_identifier>]` | Configured replica count | Integer (desired replicas). For global services this is the number of eligible nodes after placement constraints are applied. For replicated services, `max_replicas_per_node` plus placement constraints can cap desired replicas |
 | `swarm.service.replicas_running[<service_identifier>]` | Running task count | Integer (running tasks) |
 | `swarm.service.restarts[<service_identifier>]` | Number of task restarts (crashed tasks) | Integer (restart count) |
 | `swarm.service.tasks[<service_identifier>]` | Total number of tasks for debugging | Integer (task count) |

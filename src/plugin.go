@@ -388,28 +388,74 @@ func (p *swarmPlugin) getServiceDesiredReplicas(service Service) (int, error) {
 	if service.Spec.Mode.Replicated != nil && service.Spec.Mode.Replicated.Replicas != nil {
 		replicas := *service.Spec.Mode.Replicated.Replicas
 		// #nosec G115 - Docker Swarm replica counts are reasonable values, overflow extremely unlikely
-		return int(replicas), nil
+		configuredReplicas := int(replicas)
+		return p.getReplicatedServiceDesiredReplicas(service, configuredReplicas)
 	}
 
 	if service.Spec.Mode.Global != nil {
-		return p.getTotalNodes()
+		return p.getGlobalServiceEligibleNodeCount(service)
 	}
 
 	return 0, errs.New("could not determine desired replicas for service " + service.ID)
 }
 
-func (p *swarmPlugin) getTotalNodes() (int, error) {
-	body, err := p.client.Query("nodes", nil)
+func (p *swarmPlugin) getReplicatedServiceDesiredReplicas(service Service, configuredReplicas int) (int, error) {
+	if service.Spec.TaskTemplate.Placement == nil {
+		return configuredReplicas, nil
+	}
+
+	maxReplicasPerNode := service.Spec.TaskTemplate.Placement.MaxReplicas
+	if maxReplicasPerNode == 0 {
+		// Without an explicit per-node cap, replicated services can colocate tasks
+		// on the same eligible node, so placement constraints alone do not cap desired.
+		return configuredReplicas, nil
+	}
+
+	nodes, err := p.getNodes()
 	if err != nil {
 		return 0, err
 	}
 
-	var nodes []Node
-	if err = json.Unmarshal(body, &nodes); err != nil {
-		return 0, errs.Wrap(err, "cannot unmarshal JSON")
+	constraints := service.Spec.TaskTemplate.Placement.Constraints
+	eligibleNodes, err := countEligibleNodes(nodes, constraints)
+	if err != nil {
+		return 0, errs.Wrap(err, "cannot evaluate placement constraints for service "+service.Spec.Name)
 	}
 
-	return len(nodes), nil
+	return effectiveReplicatedDesired(configuredReplicas, eligibleNodes, maxReplicasPerNode), nil
+}
+
+func (p *swarmPlugin) getNodes() ([]Node, error) {
+	body, err := p.client.Query("nodes", nil)
+	if err != nil {
+		return nil, err
+	}
+
+	var nodes []Node
+	if err = json.Unmarshal(body, &nodes); err != nil {
+		return nil, errs.Wrap(err, "cannot unmarshal JSON")
+	}
+
+	return nodes, nil
+}
+
+func (p *swarmPlugin) getGlobalServiceEligibleNodeCount(service Service) (int, error) {
+	nodes, err := p.getNodes()
+	if err != nil {
+		return 0, err
+	}
+
+	constraints := []string{}
+	if service.Spec.TaskTemplate.Placement != nil {
+		constraints = service.Spec.TaskTemplate.Placement.Constraints
+	}
+
+	eligibleNodes, err := countEligibleNodes(nodes, constraints)
+	if err != nil {
+		return 0, errs.Wrap(err, "cannot evaluate placement constraints for service "+service.Spec.Name)
+	}
+
+	return eligibleNodes, nil
 }
 
 func (p *swarmPlugin) getRunningTasks(_ context.Context, params []string) (any, error) {
